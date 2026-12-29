@@ -1,5 +1,5 @@
 import { callAnthropic } from "./anthropic";
-import { buildChatCompletionsUrl, callOpenAICompatible } from "./openai";
+import { callOpenAICompatible } from "./openai";
 import type { ProviderResult } from "./http";
 import type { ProviderName } from "../settings";
 
@@ -24,8 +24,8 @@ const KIMI_FIXED_SAMPLING_MODELS = /^kimi-k(2\.[5-9]|[3-9]|\d{2,})/;
 const DEEPSEEK_THINKING_MODELS = /^deepseek-(flash|pro|v4|v5|reasoner)/;
 /** OpenAI reasoning models: no custom temperature, use max_completion_tokens, spend tokens on reasoning. */
 const OPENAI_REASONING_MODELS = /^(gpt-([5-9]|\d{2,})|o\d)/;
-/** Gemini 2.5+ models think by default; that thinking counts against the output token budget. */
-const GEMINI_THINKING_MODELS = /^gemini-(2\.5|[3-9])/;
+/** Gemini 2.5+ models, including unnumbered ones such as `gemini-helium`, think by default; that thinking counts against the output token budget. */
+const GEMINI_THINKING_MODELS = /^gemini-(?!1\.|2\.0)/;
 
 /** Output-token floor so reasoning cannot consume the whole budget before the message is written. */
 export function tokenFloorForEffort(effort: string | undefined): number {
@@ -44,10 +44,6 @@ export function tokenFloorForEffort(effort: string | undefined): number {
     default:
       return 32000; // xhigh, max
   }
-}
-
-export function providerChatCompletionsUrl(provider: ProviderName, baseUrl: string): string {
-  return buildChatCompletionsUrl(baseUrl, OPENAI_COMPATIBLE_PROVIDER_META[provider]?.defaultChatCompletionsPath);
 }
 
 export async function generateCommitMessage(

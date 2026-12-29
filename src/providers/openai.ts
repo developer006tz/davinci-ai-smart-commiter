@@ -20,7 +20,7 @@ type OpenAICompatibleOpts = {
 
 export async function callOpenAICompatible(opts: OpenAICompatibleOpts): Promise<ProviderResult> {
   const label = opts.providerLabel ?? "OpenAI-compatible";
-  const url = buildChatCompletionsUrl(opts.baseUrl, opts.defaultChatCompletionsPath);
+  const url = buildChatCompletionsUrl(opts.baseUrl, opts.defaultChatCompletionsPath ?? "/v1/chat/completions");
 
   const body: Record<string, unknown> = {
     model: opts.model,
@@ -91,7 +91,7 @@ export async function callOpenAICompatible(opts: OpenAICompatibleOpts): Promise<
   return { text: "", truncated: false };
 }
 
-export function buildChatCompletionsUrl(baseUrl: string, defaultPath = "/v1/chat/completions"): string {
+function buildChatCompletionsUrl(baseUrl: string, defaultPath: string): string {
   const parsed = new URL(baseUrl);
   const path = parsed.pathname.replace(/\/+$/, "");
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+- Model settings are dropdowns again, and the model list ships with the extension. Fetching the list from the provider (0.2.0) is removed.
+- Add current models: Claude Fable 5.2; GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1 Terra and Sol, GPT-6 Sol; Kimi K3.2 Flash and K3; Gemini Helium, Gemini 4 Neon, Hydrogen and Carbon, Gemini 3.8 Flash, 3.6 Flash and 3.5 Flash-Lite.
+- Remove retired or deprecated models: Claude 3 Haiku, Kimi K2.x and Moonshot V1, `deepseek-v4-flash`, Gemini 2.5 Flash and Pro.
+- The Gemini default is now `gemini-3.5-flash-lite`, because Google shut down `gemini-2.5-flash`.
+- GPT-4o mini and GPT-5.4 nano show their shutdown dates.
+
 ## 0.2.0
 
 - The model picker now fetches the current models from the provider with your API key, so new models show up without an extension update. The list is cached for 24 hours, can be refreshed from the picker, and falls back to the last fetched or built-in list. Your selected model never changes on its own.

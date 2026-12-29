@@ -39,7 +39,7 @@ export function getConfig() {
       baseUrl: cfg.get<string>("deepseek.baseUrl", "https://api.deepseek.com"),
     },
     gemini: {
-      model: cfg.get<string>("gemini.model", "gemini-2.5-flash"),
+      model: cfg.get<string>("gemini.model", "gemini-3.5-flash-lite"),
       effort: "low",
       baseUrl: cfg.get<string>("gemini.baseUrl", "https://generativelanguage.googleapis.com/v1beta/openai"),
     },

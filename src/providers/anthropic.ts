@@ -19,10 +19,6 @@ const THINKING_BY_DEFAULT_MODELS = /^claude-(opus|sonnet|haiku|fable|mythos)-[5-
 /** Models that accept `output_config.effort`. */
 const EFFORT_MODELS = /^claude-(opus-4-[5-9]|(opus|sonnet|haiku|fable|mythos)-[5-9])/;
 
-export function anthropicHeaders(apiKey: string): Record<string, string> {
-  return { "x-api-key": apiKey, "anthropic-version": "2023-06-01" };
-}
-
 export async function callAnthropic(opts: AnthropicOpts): Promise<ProviderResult> {
   const url = new URL("/v1/messages", opts.baseUrl).toString();
   const thinking = THINKING_BY_DEFAULT_MODELS.test(opts.model);
@@ -38,7 +34,7 @@ export async function callAnthropic(opts: AnthropicOpts): Promise<ProviderResult
   if (!NO_SAMPLING_MODELS.test(opts.model)) body.temperature = opts.temperature;
   if (effort) body.output_config = { effort };
 
-  const headers = anthropicHeaders(opts.apiKey);
+  const headers = { "x-api-key": opts.apiKey, "anthropic-version": "2023-06-01" };
 
   let json: unknown;
   for (let adjustments = 0; ; adjustments++) {
