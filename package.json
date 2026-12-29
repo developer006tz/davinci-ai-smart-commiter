@@ -2,7 +2,7 @@
   "name": "davinci-ai-smart-commiter",
   "displayName": "Davinci AI Smart Commiter",
   "description": "Generate Conventional Commits messages that explain what a change does and why, from your staged git diff using Claude, OpenAI, Kimi, DeepSeek, or Gemini.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "local",
   "author": {
     "name": "Ludovick Konyo",
@@ -131,11 +131,11 @@
           ],
           "enumItemLabels": [
             "Detailed (subject, summary, key points)",
-            "Concise (subject line only)"
+            "Concise (subject and a short description)"
           ],
           "markdownEnumDescriptions": [
             "Conventional Commits subject, a short summary of what the change does and why, and bullets for the key parts of the design, wrapped at 72 columns.",
-            "A single Conventional Commits subject line."
+            "Conventional Commits subject and one short paragraph saying what changed, wrapped at 72 columns."
           ],
           "order": 2,
           "markdownDescription": "How much detail the generated commit message contains."
@@ -167,7 +167,7 @@
           "minimum": 64,
           "maximum": 4096,
           "order": 6,
-          "markdownDescription": "Maximum output tokens for the generated commit message. In `detailed` style at least 1024 is used; thinking/reasoning models automatically get at least 4096."
+          "markdownDescription": "Maximum output tokens for the generated commit message. At least 1024 is used in `detailed` style and 512 in `concise`; thinking/reasoning models automatically get at least 4096."
         },
         "aiCommitAssistant.diff.maxChars": {
           "type": "number",
@@ -203,8 +203,10 @@
         "aiCommitAssistant.anthropic.model": {
           "type": "string",
           "default": "claude-haiku-5-5",
-          "enum": [
+          "examples": [
             "claude-haiku-5-5",
+            "claude-sonnet-5-6",
+            "claude-opus-5-6",
             "claude-sonnet-5-5",
             "claude-opus-5-5",
             "claude-sonnet-4-6",
@@ -212,26 +214,8 @@
             "claude-haiku-4-5-20251001",
             "claude-3-haiku-20240307"
           ],
-          "enumItemLabels": [
-            "Claude Haiku 5.5",
-            "Claude Sonnet 5.5",
-            "Claude Opus 5.5",
-            "Claude Sonnet 4.6",
-            "Claude Opus 4.7",
-            "Claude Haiku 4.5",
-            "Claude 3 Haiku"
-          ],
-          "markdownEnumDescriptions": [
-            "Latest Haiku: fast and very low cost. Default.",
-            "Latest Sonnet: balanced speed and intelligence.",
-            "Latest Opus: highest capability.",
-            "Previous Sonnet.",
-            "Previous Opus.",
-            "Previous Haiku.",
-            "Legacy fast model."
-          ],
           "order": 20,
-          "markdownDescription": "Anthropic model used when provider is `anthropic`. Use `Davinci AI Smart Commiter: Select Default Model` to change it without typing."
+          "markdownDescription": "Anthropic model used when provider is `anthropic`. Run `Davinci AI Smart Commiter: Select Default Model` to choose from the models the provider currently offers, or type a model ID."
         },
         "aiCommitAssistant.anthropic.effort": {
           "type": "string",
@@ -255,7 +239,7 @@
         "aiCommitAssistant.openai.model": {
           "type": "string",
           "default": "gpt-6-luna",
-          "enum": [
+          "examples": [
             "gpt-6-luna",
             "gpt-4o-mini",
             "gpt-5.4-mini",
@@ -263,24 +247,8 @@
             "gpt-5.4",
             "gpt-5.5"
           ],
-          "enumItemLabels": [
-            "GPT-6 Luna",
-            "GPT-4o mini",
-            "GPT-5.4 mini",
-            "GPT-5.4 nano",
-            "GPT-5.4",
-            "GPT-5.5"
-          ],
-          "markdownEnumDescriptions": [
-            "Latest fast, low-cost reasoning model. Default.",
-            "Fast, affordable, non-reasoning.",
-            "Stronger coding model, lower cost than flagship.",
-            "Lowest latency and cost.",
-            "Higher capability.",
-            "Flagship coding and professional work model."
-          ],
           "order": 30,
-          "markdownDescription": "OpenAI model used when provider is `openai`. Use `Davinci AI Smart Commiter: Select Default Model` to change it without typing."
+          "markdownDescription": "OpenAI model used when provider is `openai`. Run `Davinci AI Smart Commiter: Select Default Model` to choose from the models the provider currently offers, or type a model ID."
         },
         "aiCommitAssistant.openai.reasoningEffort": {
           "type": "string",
@@ -305,7 +273,7 @@
         "aiCommitAssistant.kimi.model": {
           "type": "string",
           "default": "kimi-k3.1-pro",
-          "enum": [
+          "examples": [
             "kimi-k3.1-pro",
             "kimi-k3.1-pro-highspeed",
             "kimi-k2.6",
@@ -314,26 +282,8 @@
             "moonshot-v1-32k",
             "moonshot-v1-128k"
           ],
-          "enumItemLabels": [
-            "Kimi K3.1 Pro",
-            "Kimi K3.1 Pro Highspeed",
-            "Kimi K2.6",
-            "Kimi K2.5",
-            "Moonshot V1 8K",
-            "Moonshot V1 32K",
-            "Moonshot V1 128K"
-          ],
-          "markdownEnumDescriptions": [
-            "Latest Kimi model; thinking is always on, depth set by `kimi.reasoningEffort`. Default.",
-            "Faster output variant of K3.1 Pro.",
-            "Previous Kimi coding and agent model (thinking disabled by the extension).",
-            "Previous Kimi K2 multimodal model (thinking disabled by the extension).",
-            "Short text generation model.",
-            "Longer text generation model.",
-            "Very long context text generation model."
-          ],
           "order": 40,
-          "markdownDescription": "Kimi/Moonshot model used when provider is `kimi`. K3.1 Pro always thinks; its depth is set by `aiCommitAssistant.kimi.reasoningEffort`. For K2.6/K2.5 the extension disables thinking."
+          "markdownDescription": "Kimi/Moonshot model used when provider is `kimi`. K3.1 Pro always thinks; its depth is set by `aiCommitAssistant.kimi.reasoningEffort`. For K2.6/K2.5 the extension disables thinking. Run `Davinci AI Smart Commiter: Select Default Model` to choose from the models the provider currently offers, or type a model ID."
         },
         "aiCommitAssistant.kimi.reasoningEffort": {
           "type": "string",
@@ -355,23 +305,13 @@
         "aiCommitAssistant.deepseek.model": {
           "type": "string",
           "default": "deepseek-flash",
-          "enum": [
+          "examples": [
             "deepseek-flash",
             "deepseek-v4-pro",
             "deepseek-v4-flash"
           ],
-          "enumItemLabels": [
-            "DeepSeek V4.1 Flash (1017)",
-            "DeepSeek V4 Pro",
-            "DeepSeek V4 Flash (legacy)"
-          ],
-          "markdownEnumDescriptions": [
-            "Latest Flash model, version DeepSeek-V4.1-Flash-1017. Default.",
-            "Stronger reasoning/coding model (DeepSeek-V4-Pro-0813).",
-            "Retired name; requests are now served by DeepSeek-V4.1-Flash-1017."
-          ],
           "order": 50,
-          "markdownDescription": "DeepSeek model used when provider is `deepseek`. Thinking is controlled by `aiCommitAssistant.deepseek.reasoningEffort`."
+          "markdownDescription": "DeepSeek model used when provider is `deepseek`. Thinking is controlled by `aiCommitAssistant.deepseek.reasoningEffort`. Run `Davinci AI Smart Commiter: Select Default Model` to choose from the models the provider currently offers, or type a model ID."
         },
         "aiCommitAssistant.deepseek.reasoningEffort": {
           "type": "string",
@@ -400,23 +340,13 @@
         "aiCommitAssistant.gemini.model": {
           "type": "string",
           "default": "gemini-2.5-flash",
-          "enum": [
+          "examples": [
             "gemini-2.5-flash",
             "gemini-2.5-flash-lite",
             "gemini-2.5-pro"
           ],
-          "enumItemLabels": [
-            "Gemini 2.5 Flash",
-            "Gemini 2.5 Flash-Lite",
-            "Gemini 2.5 Pro"
-          ],
-          "markdownEnumDescriptions": [
-            "Best price-performance default.",
-            "Fastest and most budget-friendly 2.5 model.",
-            "More advanced reasoning and coding."
-          ],
           "order": 60,
-          "markdownDescription": "Google Gemini model used when provider is `gemini`. Use `Davinci AI Smart Commiter: Select Default Model` to change it without typing."
+          "markdownDescription": "Google Gemini model used when provider is `gemini`. Run `Davinci AI Smart Commiter: Select Default Model` to choose from the models the provider currently offers, or type a model ID."
         },
         "aiCommitAssistant.gemini.baseUrl": {
           "type": "string",
@@ -446,6 +376,7 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test out/test/*.test.js",
     "vscode:prepublish": "npm run compile",
     "package": "vsce package"
   },

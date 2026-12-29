@@ -73,7 +73,9 @@ Environment variable fallbacks:
 
 See `Settings` -> `Davinci AI Smart Commiter`.
 
-Start with `Davinci AI Smart Commiter: Setup Provider, Model, and API Key`. In Settings, provider and model fields are dropdowns, so normal setup does not require typing model names manually. API keys are stored securely through the `Set ... API Key` commands instead of plain Settings JSON.
+Start with `Davinci AI Smart Commiter: Setup Provider, Model, and API Key`. It asks for the API key first, then lets you pick from the models the provider currently offers, so you do not have to type model names. API keys are stored securely through the `Set ... API Key` commands instead of plain Settings JSON.
+
+Model list: `Select Default Model` and Setup fetch the models from the provider with your API key, so new models show up without an extension update. The list is kept for 24 hours; choose `Refresh models` in the picker to fetch it again. Models that cannot write text (embeddings, images, audio) are hidden. Without a key or a connection, the last fetched or the built-in list is shown. Your selected model never changes on its own.
 
 Kimi note: Kimi K3.1 Pro always thinks; the extension sends `reasoning_effort` (default `low`, the API's own default is `max`). For `kimi-k2.6` and `kimi-k2.5`, the extension disables thinking.
 
@@ -81,7 +83,7 @@ DeepSeek note: `deepseek-flash` is the official API name for DeepSeek-V4.1-Flash
 
 Commit style:
 
-- `aiCommitAssistant.commitStyle`: `detailed` (default; subject, summary paragraph, key points) or `concise` (subject line only). Also available via `Davinci AI Smart Commiter: Select Commit Message Style`.
+- `aiCommitAssistant.commitStyle`: `detailed` (default; subject, summary paragraph, key points) or `concise` (subject and one short description paragraph). Also available via `Davinci AI Smart Commiter: Select Commit Message Style`.
 - `aiCommitAssistant.customInstructions`: extra rules, e.g. `Allowed scopes: api, web, accounting` or `Write bullets in imperative mood`.
 
 Useful context settings:

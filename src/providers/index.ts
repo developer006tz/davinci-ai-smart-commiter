@@ -1,5 +1,5 @@
 import { callAnthropic } from "./anthropic";
-import { callOpenAICompatible } from "./openai";
+import { buildChatCompletionsUrl, callOpenAICompatible } from "./openai";
 import type { ProviderResult } from "./http";
 import type { ProviderName } from "../settings";
 
@@ -44,6 +44,10 @@ export function tokenFloorForEffort(effort: string | undefined): number {
     default:
       return 32000; // xhigh, max
   }
+}
+
+export function providerChatCompletionsUrl(provider: ProviderName, baseUrl: string): string {
+  return buildChatCompletionsUrl(baseUrl, OPENAI_COMPATIBLE_PROVIDER_META[provider]?.defaultChatCompletionsPath);
 }
 
 export async function generateCommitMessage(

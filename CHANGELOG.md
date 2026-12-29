@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- The model picker now fetches the current models from the provider with your API key, so new models show up without an extension update. The list is cached for 24 hours, can be refreshed from the picker, and falls back to the last fetched or built-in list. Your selected model never changes on its own.
+- Setup asks for the API key before the model, because the key is needed to fetch the list.
+- Model settings accept any model ID instead of a fixed dropdown.
+- `concise` style now writes a subject and one short description paragraph instead of a single line.
+- Add Claude Sonnet 5.6 and Opus 5.6 to the built-in list.
+
 ## 0.1.1
 
 - Fix: lines the model had already wrapped were wrapped again, leaving single words on their own line. Paragraphs and bullets are now joined first, then wrapped once at 72 columns; footers and code stay as they are.

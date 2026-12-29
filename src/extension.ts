@@ -16,7 +16,7 @@ import { describeChange } from "./analyze";
 import { normalizeCommitMessage } from "./message";
 import { generateCommitMessage } from "./providers";
 import { getConfig, type ProviderName } from "./settings";
-import { PROVIDER_MODELS, isKnownModel } from "./models";
+import { clearCachedModels, loadModels } from "./modelCatalog";
 
 const SECRET_KEYS = {
   anthropic: "aiCommitAssistant.anthropicApiKey",
@@ -45,7 +45,7 @@ export function activate(context: vscode.ExtensionContext) {
       await selectProvider();
     }),
     vscode.commands.registerCommand("aiCommitAssistant.selectModel", async () => {
-      await selectModelForCurrentProvider();
+      await selectModelForCurrentProvider(context);
     }),
     vscode.commands.registerCommand("aiCommitAssistant.setAnthropicApiKey", async () => {
       await setApiKey(context, "anthropic");
@@ -91,7 +91,7 @@ async function selectCommitStyle() {
       {
         label: "Concise",
         description: current === "concise" ? "current" : undefined,
-        detail: "Single Conventional Commits subject line",
+        detail: "Subject and one short paragraph saying what changed",
         style: "concise" as const,
       },
     ],
@@ -108,11 +108,7 @@ async function setupProvider(context: vscode.ExtensionContext) {
 
   await updateSetting("provider", provider);
 
-  const model = await pickModel(provider, getConfig()[provider].model);
-  if (!model) return;
-
-  await updateSetting(`${provider}.model`, model);
-
+  // The key comes first: it is needed to fetch the provider's current models.
   const apiKeyChoice = await vscode.window.showQuickPick(
     [
       { label: "Set API key now", description: PROVIDER_LABELS[provider] },
@@ -125,9 +121,15 @@ async function setupProvider(context: vscode.ExtensionContext) {
     },
   );
 
-  if (apiKeyChoice?.label === "Set API key now") {
+  if (!apiKeyChoice) return;
+  if (apiKeyChoice.label === "Set API key now") {
     await setApiKey(context, provider);
   }
+
+  const model = await pickModel(context, provider);
+  if (!model) return;
+
+  await updateSetting(`${provider}.model`, model);
 
   vscode.window.showInformationMessage(
     `Davinci AI Smart Commiter: ${PROVIDER_LABELS[provider]} selected with ${model}.`,
@@ -142,10 +144,9 @@ async function selectProvider() {
   vscode.window.showInformationMessage(`Davinci AI Smart Commiter: Provider set to ${PROVIDER_LABELS[provider]}.`);
 }
 
-async function selectModelForCurrentProvider() {
-  const config = getConfig();
-  const provider = config.provider;
-  const model = await pickModel(provider, config[provider].model);
+async function selectModelForCurrentProvider(context: vscode.ExtensionContext) {
+  const provider = getConfig().provider;
+  const model = await pickModel(context, provider);
   if (!model) return;
 
   await updateSetting(`${provider}.model`, model);
@@ -162,6 +163,7 @@ async function setApiKey(context: vscode.ExtensionContext, provider: ProviderNam
   });
   if (!value) return;
   await context.secrets.store(SECRET_KEYS[provider], value.trim());
+  await clearCachedModels(context.globalState, provider);
   vscode.window.showInformationMessage("Davinci AI Smart Commiter: API key saved.");
 }
 
@@ -182,31 +184,72 @@ async function pickProvider(currentProvider: ProviderName): Promise<ProviderName
   return picked?.provider;
 }
 
-async function pickModel(provider: ProviderName, currentModel: string): Promise<string | undefined> {
-  const knownCurrent = isKnownModel(provider, currentModel);
-  const choices = PROVIDER_MODELS[provider].map((model) => ({
+type ModelItem = vscode.QuickPickItem & { model?: string; action?: "refresh" | "setApiKey" };
+
+async function pickModel(context: vscode.ExtensionContext, provider: ProviderName): Promise<string | undefined> {
+  for (let force = false; ; ) {
+    const picked: ModelItem | undefined = await vscode.window.showQuickPick(modelItems(context, provider, force), {
+      title: `Davinci AI Smart Commiter: Select ${PROVIDER_LABELS[provider]} Model`,
+      placeHolder: "Choose a model",
+      matchOnDetail: true,
+      ignoreFocusOut: true,
+    });
+    if (!picked?.action) return picked?.model;
+
+    if (picked.action === "setApiKey") await setApiKey(context, provider);
+    force = picked.action === "refresh";
+  }
+}
+
+async function modelItems(
+  context: vscode.ExtensionContext,
+  provider: ProviderName,
+  force: boolean,
+): Promise<ModelItem[]> {
+  const { model: currentModel, baseUrl } = getConfig()[provider];
+  const apiKey = await resolveApiKey(context, provider);
+  const { models, source, error } = await loadModels({
+    provider,
+    baseUrl,
+    apiKey,
+    store: context.globalState,
+    force,
+  });
+  if (error) log(`Could not fetch the ${PROVIDER_LABELS[provider]} model list: ${error}`);
+
+  const items: ModelItem[] = models.map((model) => ({
     label: model.label,
     description: model.id === currentModel ? "current" : model.description,
     detail: model.id,
     model: model.id,
   }));
 
-  if (!knownCurrent && currentModel.trim()) {
-    choices.unshift({
+  if (currentModel.trim() && !models.some((model) => model.id === currentModel)) {
+    items.unshift({
       label: `Keep current: ${currentModel}`,
-      description: "current custom value",
+      description: "not in this list",
       detail: currentModel,
       model: currentModel,
     });
   }
 
-  const picked = await vscode.window.showQuickPick(choices, {
-    title: `Davinci AI Smart Commiter: Select ${PROVIDER_LABELS[provider]} Model`,
-    placeHolder: "Choose a model",
-    ignoreFocusOut: true,
-  });
-
-  return picked?.model;
+  items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
+  if (!apiKey) {
+    items.push({
+      label: "$(key) Set API key to load all models",
+      description: "showing the built-in list",
+      action: "setApiKey",
+    });
+  } else {
+    const shown = source === "builtin" ? "the built-in list" : "the last fetched list";
+    items.push({
+      label: "$(refresh) Refresh models",
+      description: error ? `could not reach ${PROVIDER_LABELS[provider]}, showing ${shown}` : undefined,
+      detail: error,
+      action: "refresh",
+    });
+  }
+  return items;
 }
 
 async function updateSetting(key: string, value: string): Promise<void> {
@@ -271,8 +314,8 @@ async function generate(context: vscode.ExtensionContext, arg?: unknown) {
         const system = buildSystemPrompt(config.commitStyle, config.customInstructions);
 
         const { model, baseUrl, effort } = config[provider];
-        // A detailed message (subject + bullet body) needs more room than a single line.
-        const maxTokens = config.commitStyle === "detailed" ? Math.max(config.maxTokens, 1024) : config.maxTokens;
+        // Leave room for the body, also when `maxTokens` was set low for one-line messages.
+        const maxTokens = Math.max(config.maxTokens, config.commitStyle === "detailed" ? 1024 : 512);
 
         log(
           `Generating with ${PROVIDER_LABELS[provider]} (${model}, effort=${effort}), style=${config.commitStyle}, ` +

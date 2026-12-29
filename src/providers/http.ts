@@ -73,6 +73,30 @@ export async function postJson(
   }
 }
 
+/** Single-attempt GET for optional data the user is waiting on. */
+export async function getJson(
+  url: string,
+  headers: Record<string, string>,
+  opts: { label: string; timeoutMs: number },
+): Promise<unknown> {
+  const signal = AbortSignal.timeout(opts.timeoutMs);
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(url, { headers, signal });
+    text = await res.text();
+  } catch (err) {
+    if (signal.aborted) throw new Error(`${opts.label} request timed out after ${opts.timeoutMs / 1000}s.`);
+    throw new Error(`${opts.label} network error: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!res.ok) throw new HttpError(res.status, text, opts.label);
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${opts.label} returned an invalid JSON response.`);
+  }
+}
+
 function backoffMs(attempt: number): number {
   return 1000 * 2 ** (attempt - 1) + Math.floor(Math.random() * 300);
 }

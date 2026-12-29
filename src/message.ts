@@ -39,7 +39,10 @@ export function normalizeCommitMessage(raw: string, style: CommitStyle, truncate
     .trim()
     .replace(/\.$/, "");
 
-  if (style === "concise") return subject;
+  if (style === "concise") {
+    const description = firstParagraph(lines.slice(1));
+    return description ? `${subject}\n\n${wrapBody(description)}` : subject;
+  }
 
   const bodyLines = lines
     .slice(1)
@@ -54,6 +57,20 @@ export function normalizeCommitMessage(raw: string, style: CommitStyle, truncate
     .trim();
 
   return body ? `${subject}\n\n${wrapBody(body)}` : subject;
+}
+
+const TRAILER = /^(BREAKING[ -]CHANGE|Refs|Fixes|Closes|Signed-off-by|Co-authored-by)(: | #)/i;
+
+/** The first run of prose lines, without bullets and footers. */
+function firstParagraph(lines: string[]): string {
+  const isProse = (line: string) => !!line.trim() && !/^\s*[-*•]\s/.test(line) && !TRAILER.test(line);
+  const start = lines.findIndex(isProse);
+  if (start < 0) return "";
+  const length = lines.slice(start).findIndex((line) => !isProse(line));
+  return lines
+    .slice(start, length < 0 ? undefined : start + length)
+    .map((line) => line.trim())
+    .join(" ");
 }
 
 const WIDTH = 72;
